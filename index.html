@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=yes">
+  <title>Кликер с магазином</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a0a2e 0%, #0d1b3e 50%, #0a0f1e 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      background: rgba(20, 15, 40, 0.9);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 60px rgba(120, 80, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .clicker-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(30, 20, 60, 0.5);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .score-display {
+      font-size: 42px;
+      font-weight: 800;
+      color: #ffd700;
+      text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+
+    .per-click-display {
+      font-size: 15px;
+      color: #b8a9ff;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 16px;
+      border-radius: 20px;
+    }
+
+    .click-button {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #ff6b6b, #c92a2a);
+      border: 5px solid #ff8787;
+      cursor: pointer;
+      font-size: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 10px 40px rgba(255, 0, 0, 0.4);
+      position: relative;
+      color: white;
+      text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      z-index: 10;
+      touch-action: manipulation;
+    }
+
+    .click-button:active {
+      transform: scale(0.9);
+      box-shadow: 0 5px 20px rgba(255, 0, 0, 0.6);
+    }
+
+    .click-button.mega-active {
+      background: radial-gradient(circle at 40% 40%, #ff00ff, #8b00ff);
+      border-color: #ff00ff;
+      box-shadow: 0 0 80px rgba(255, 0, 255, 0.8);
+      animation: pulse 0.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 60px rgba(255, 0, 255, 0.8); }
+      50% { box-shadow: 0 0 100px rgba(255, 0, 255, 1); }
+    }
+
+    .auto-info {
+      margin-top: 15px;
+      color: #7b8ab8;
+      font-size: 13px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 8px 16px;
+      border-radius: 15px;
+    }
+
+    .mega-status {
+      color: #ff00ff;
+      font-weight: bold;
+      margin-top: 5px;
+      font-size: 13px;
+    }
+
+    .shop-section {
+      background: rgba(15, 10, 30, 0.7);
+      display: flex;
+      flex-direction: column;
+      max-height: 45vh;
+    }
+
+    .shop-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffd700;
+      text-align: center;
+      padding: 15px;
+      background: rgba(255, 215, 0, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      letter-spacing: 1px;
+    }
+
+    .settings-btn {
+      margin: 8px 12px;
+      padding: 10px;
+      background: rgba(100, 100, 200, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      color: #c0c0ff;
+      cursor: pointer;
+      font-size: 13px;
+      text-align: center;
+      transition: 0.2s;
+      touch-action: manipulation;
+    }
+
+    .settings-btn:active {
+      background: rgba(120, 120, 220, 0.5);
+    }
+
+    .shop-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .shop-item {
+      background: rgba(40, 30, 80, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 5;
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    .shop-item:active {
+      background: rgba(60, 45, 120, 0.7);
+      border-color: rgba(255, 215, 0, 0.5);
+      transform: scale(0.98);
+    }
+
+    .shop-item.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #e0d8ff;
+    }
+
+    .item-level {
+      font-size: 12px;
+      color: #8b7ec8;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .item-description {
+      font-size: 12px;
+      color: #9b8ec8;
+      line-height: 1.4;
+    }
+
+    .item-cost {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffd700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .requirement-text {
+      color: #ff6b6b;
+      font-size: 11px;
+    }
+
+    .shop-items::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .shop-items::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+
+    .shop-items::-webkit-scrollbar-thumb {
+      background: rgba(255, 215, 0, 0.3);
+      border-radius: 10px;
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 20px;
+      animation: floatUp 0.8s ease-out forwards;
+      z-index: 1000;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-100px) scale(1.5);
+      }
+    }
+
+    /* Модальное окно */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(20, 15, 40, 0.95);
+      border: 2px solid rgba(255, 215, 0, 0.3);
+      border-radius: 20px;
+      padding: 25px;
+      max-width: 320px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      color: #ffd700;
+      margin-bottom: 15px;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 12px;
+      font-size: 18px;
+      text-align: center;
+      background: #0b0e17;
+      border: 1px solid #3b3b6b;
+      border-radius: 12px;
+      color: #ffd700;
+      margin-bottom: 12px;
+      letter-spacing: 6px;
+      -webkit-appearance: none;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: #ffd700;
+    }
+
+    .modal-btn {
+      padding: 10px 25px;
+      margin: 4px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+
+    .btn-confirm {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-cancel {
+      background: #444;
+      color: white;
+    }
+
+    .error-msg {
+      color: #ff4444;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .success-msg {
+      color: #44ff44;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <div class="clicker-section">
+      <div class="score-display">
+        🍪 <span id="scoreDisplay">0</span>
+      </div>
+      <div class="per-click-display">
+        За клик: <span id="perClickDisplay">1</span> | Авто: <span id="autoDisplay">0</span>/сек
+      </div>
+      <div class="click-button" id="clickButton">
+        🍪
+      </div>
+      <div class="auto-info" id="autoInfo">
+        Автокликер не куплен
+      </div>
+      <div class="mega-status" id="megaStatus"></div>
+    </div>
+
+    <div class="shop-section">
+      <div class="shop-title">🏪 Магазин улучшений</div>
+      <button class="settings-btn" id="settingsBtn">⚙️ Настройки (Мега-автокликер)</button>
+      <div class="shop-items" id="shopItems"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-title">🔐 Мега-автокликер</div>
+      <p style="color:#b8a9ff;margin-bottom:12px;font-size:14px;">Введите пароль для активации</p>
+      <input type="password" class="modal-input" id="passwordInput" placeholder="****" maxlength="4" inputmode="numeric">
+      <div>
+        <button class="modal-btn btn-confirm" id="confirmBtn">Активировать</button>
+        <button class="modal-btn btn-cancel" id="cancelBtn">Отмена</button>
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+      <div class="success-msg" id="successMsg"></div>
+      <div style="color:#7b8ab8;margin-top:15px;font-size:12px;">
+        ✨ Зажмите печеньку для сверхбыстрых кликов
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // Состояние игры
+      let cookies = 0;
+      let perClick = 1;
+      let autoClickerLevel = 0;
+      let autoClickerPower = 0;
+      let autoInterval = null;
+      let megaActive = false;
+      let megaInterval = null;
+      let touchActive = false;
+
+      // Все товары магазина
+      const shopItems = [
+        {
+          id: 'click1',
+          name: '🥄 Улучшение клика +1',
+          desc: 'Увеличивает печеньки за клик на 1',
+          cost: 10,
+          mult: 1.5,
+          lvl: 0,
+          req: null,
+          buy: function() { perClick += 1; }
+        },
+        {
+          id: 'click5',
+          name: '🍯 Улучшение клика +5',
+          desc: 'Увеличивает печеньки за клик на 5',
+          cost: 50,
+          mult: 1.8,
+          lvl: 0,
+          req: null,
+          buy: function() { perClick += 5; }
+        },
+        {
+          id: 'click10',
+          name: '🎂 Улучшение клика +10',
+          desc: 'Увеличивает печеньки за клик на 10',
+          cost: 200,
+          mult: 2.0,
+          lvl: 0,
+          req: null,
+          buy: function() { perClick += 10; }
+        },
+        {
+          id: 'auto',
+          name: '🤖 Автокликер',
+          desc: 'Автоматически собирает печеньки каждую секунду',
+          cost: 500,
+          mult: 2.5,
+          lvl: 0,
+          req: null,
+          buy: function() {
+            autoClickerLevel += 1;
+            autoClickerPower = autoClickerLevel;
+            updateAutoClicker();
+          }
+        },
+        {
+          id: 'autox2',
+          name: '⚡ Мощность автокликера x2',
+          desc: 'Удваивает силу автокликера',
+          cost: 2000,
+          mult: 3.0,
+          lvl: 0,
+          req: 'auto',
+          buy: function() {
+            autoClickerPower *= 2;
+            updateAutoClicker();
+          }
+        }
+      ];
+
+      // DOM элементы
+      const scoreEl = document.getElementById('scoreDisplay');
+      const perClickEl = document.getElementById('perClickDisplay');
+      const autoEl = document.getElementById('autoDisplay');
+      const clickBtn = document.getElementById('clickButton');
+      const shopEl = document.getElementById('shopItems');
+      const autoInfoEl = document.getElementById('autoInfo');
+      const megaStatusEl = document.getElementById('megaStatus');
+      const settingsBtn = document.getElementById('settingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const passwordInput = document.getElementById('passwordInput');
+      const confirmBtn = document.getElementById('confirmBtn');
+      const cancelBtn = document.getElementById('cancelBtn');
+      const errorMsg = document.getElementById('errorMsg');
+      const successMsg = document.getElementById('successMsg');
+
+      // Получить цену товара
+      function getPrice(item) {
+        return Math.floor(item.cost * Math.pow(item.mult, item.lvl));
+      }
+
+      // Проверка возможности покупки
+      function canBuy(item) {
+        if (item.req === 'auto' && autoClickerLevel === 0) return false;
+        return cookies >= getPrice(item);
+      }
+
+      // Купить товар
+      function buyItem(index) {
+        const item = shopItems[index];
+        if (!canBuy(item)) return;
+        
+        const price = getPrice(item);
+        cookies -= price;
+        item.lvl += 1;
+        item.buy();
+        refreshUI();
+      }
+
+      // Обновление автокликера
+      function updateAutoClicker() {
+        if (autoInterval) {
+          clearInterval(autoInterval);
+          autoInterval = null;
+        }
+        
+        if (autoClickerLevel > 0 && autoClickerPower > 0) {
+          autoInterval = setInterval(function() {
+            cookies += autoClickerPower;
+            refreshUI();
+          }, 1000);
+          autoInfoEl.textContent = '🤖 Автокликер: ' + autoClickerPower + ' печенек/сек (ур. ' + autoClickerLevel + ')';
+        } else {
+          autoInfoEl.textContent = 'Автокликер не куплен';
+        }
+      }
+
+      // Мега-автокликер
+      function startMegaClicker() {
+        if (megaInterval) return;
+        megaInterval = setInterval(function() {
+          if (touchActive) {
+            cookies += perClick;
+            refreshUI();
+            const rect = clickBtn.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2 + (Math.random() - 0.5) * 80;
+            const cy = rect.top + (Math.random() - 0.5) * 50;
+            if (Math.random() < 0.3) spawnParticle(cx, cy);
+          }
+        }, 10);
+      }
+
+      function stopMegaClicker() {
+        if (megaInterval) {
+          clearInterval(megaInterval);
+          megaInterval = null;
+        }
+      }
+
+      function activateMega() {
+        megaActive = true;
+        clickBtn.classList.add('mega-active');
+        megaStatusEl.textContent = '⚡ МЕГА-АВТОКЛИКЕР АКТИВЕН';
+        startMegaClicker();
+      }
+
+      function deactivateMega() {
+        megaActive = false;
+        clickBtn.classList.remove('mega-active');
+        megaStatusEl.textContent = '';
+        stopMegaClicker();
+        touchActive = false;
+      }
+
+      // Частицы
+      function spawnParticle(x, y) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = Math.random() < 0.5 ? '🍪' : '✨';
+        p.style.left = x + 'px';
+        p.style.top = y + 'px';
+        document.body.appendChild(p);
+        setTimeout(function() { p.remove(); }, 700);
+      }
+
+      // Клик по печеньке
+      clickBtn.addEventListener('click', function(e) {
+        cookies += perClick;
+        refreshUI();
+        const rect = clickBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2 + (Math.random() - 0.5) * 60;
+        const cy = rect.top + (Math.random() - 0.5) * 30;
+        spawnParticle(cx, cy);
+      });
+
+      // Зажатие для мега-кликера (мобильное)
+      clickBtn.addEventListener('touchstart', function(e) {
+        e.preventDefault();
+        if (megaActive) {
+          touchActive = true;
+        }
+      });
+
+      clickBtn.addEventListener('touchend', function(e) {
+        e.preventDefault();
+        touchActive = false;
+      });
+
+      clickBtn.addEventListener('touchcancel', function() {
+        touchActive = false;
+      });
+
+      // Для ПК тоже оставляем поддержку мыши
+      clickBtn.addEventListener('mousedown', function(e) {
+        if (megaActive) {
+          touchActive = true;
+          e.preventDefault();
+        }
+      });
+
+      document.addEventListener('mouseup', function() {
+        touchActive = false;
+      });
+
+      // Перерисовка всего
+      function refreshUI() {
+        scoreEl.textContent = Math.floor(cookies);
+        perClickEl.textContent = perClick;
+        autoEl.textContent = autoClickerPower;
+        drawShop();
+      }
+
+      // Отрисовка магазина
+      function drawShop() {
+        shopEl.innerHTML = '';
+        
+        for (let i = 0; i < shopItems.length; i++) {
+          const item = shopItems[i];
+          const price = getPrice(item);
+          const locked = !canBuy(item);
+          
+          const div = document.createElement('div');
+          div.className = 'shop-item';
+          if (locked) div.classList.add('locked');
+          
+          let reqHTML = '';
+          if (item.req === 'auto' && autoClickerLevel === 0) {
+            reqHTML = '<div class="requirement-text">🔒 Нужен автокликер</div>';
+          }
+          
+          div.innerHTML = 
+            '<div class="item-header">' +
+              '<span class="item-name">' + item.name + '</span>' +
+              '<span class="item-level">Ур. ' + item.lvl + '</span>' +
+            '</div>' +
+            '<div class="item-description">' + item.desc + '</div>' +
+            reqHTML +
+            '<div class="item-cost">💰 ' + price.toLocaleString() + ' печенек</div>';
+          
+          div.addEventListener('click', function() {
+            if (!locked) buyItem(i);
+          });
+          
+          shopEl.appendChild(div);
+        }
+      }
+
+      // Модальное окно настроек
+      settingsBtn.addEventListener('click', function() {
+        settingsModal.classList.add('active');
+        passwordInput.value = '';
+        errorMsg.textContent = '';
+        successMsg.textContent = '';
+        setTimeout(function() {
+          passwordInput.focus();
+        }, 300);
+      });
+
+      cancelBtn.addEventListener('click', function() {
+        settingsModal.classList.remove('active');
+      });
+
+      confirmBtn.addEventListener('click', function() {
+        const password = passwordInput.value;
+        if (password === '1983') {
+          errorMsg.textContent = '';
+          successMsg.textContent = '✅ Мега-автокликер активирован!';
+          activateMega();
+          setTimeout(function() {
+            settingsModal.classList.remove('active');
+          }, 1500);
+        } else {
+          successMsg.textContent = '';
+          errorMsg.textContent = '❌ Неверный пароль!';
+          passwordInput.value = '';
+        }
+      });
+
+      passwordInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          confirmBtn.click();
+        }
+      });
+
+      // Старт
+      drawShop();
+      refreshUI();
+
+      console.log('Мобильный кликер запущен! Пароль: 1983');
+    })();
+  </script>
+</body>
+</html>
