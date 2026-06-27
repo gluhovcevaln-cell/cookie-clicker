@@ -351,9 +351,30 @@
       margin-top: 8px;
       font-size: 13px;
     }
+
+    .sound-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 100;
+      background: rgba(0,0,0,0.5);
+      border: none;
+      color: white;
+      font-size: 24px;
+      padding: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
+  <button class="sound-toggle" id="soundToggle">🔊</button>
+
   <div class="game-wrapper">
     <div class="clicker-section">
       <div class="score-display">
@@ -407,6 +428,108 @@
       let megaActive = false;
       let megaInterval = null;
       let touchActive = false;
+      let soundEnabled = true;
+
+      // Аудио контекст для генерации звуков
+      let audioCtx = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      }
+
+      // Звук клика
+      function playClickSound() {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          const oscillator = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+          
+          gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+          
+          oscillator.start(audioCtx.currentTime);
+          oscillator.stop(audioCtx.currentTime + 0.1);
+        } catch(e) {
+          // Игнорируем ошибки звука
+        }
+      }
+
+      // Звук покупки
+      function playBuySound() {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          
+          // Первый тон
+          const osc1 = audioCtx.createOscillator();
+          const gain1 = audioCtx.createGain();
+          osc1.connect(gain1);
+          gain1.connect(audioCtx.destination);
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(523, audioCtx.currentTime);
+          gain1.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+          osc1.start(audioCtx.currentTime);
+          osc1.stop(audioCtx.currentTime + 0.15);
+          
+          // Второй тон
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+          gain2.gain.setValueAtTime(0.3, audioCtx.currentTime + 0.1);
+          gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+          osc2.start(audioCtx.currentTime + 0.1);
+          osc2.stop(audioCtx.currentTime + 0.25);
+          
+          // Третий тон
+          const osc3 = audioCtx.createOscillator();
+          const gain3 = audioCtx.createGain();
+          osc3.connect(gain3);
+          gain3.connect(audioCtx.destination);
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+          gain3.gain.setValueAtTime(0.3, audioCtx.currentTime + 0.2);
+          gain3.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+          osc3.start(audioCtx.currentTime + 0.2);
+          osc3.stop(audioCtx.currentTime + 0.35);
+        } catch(e) {
+          // Игнорируем ошибки звука
+        }
+      }
+
+      // Звук активации мега-кликера
+      function playMegaSound() {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          
+          for (let i = 0; i < 5; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(200 + i * 100, audioCtx.currentTime + i * 0.08);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.08 + 0.15);
+            osc.start(audioCtx.currentTime + i * 0.08);
+            osc.stop(audioCtx.currentTime + i * 0.08 + 0.15);
+          }
+        } catch(e) {}
+      }
 
       // Все товары магазина
       const shopItems = [
@@ -484,6 +607,16 @@
       const cancelBtn = document.getElementById('cancelBtn');
       const errorMsg = document.getElementById('errorMsg');
       const successMsg = document.getElementById('successMsg');
+      const soundToggle = document.getElementById('soundToggle');
+
+      // Переключение звука
+      soundToggle.addEventListener('click', function() {
+        soundEnabled = !soundEnabled;
+        soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) {
+          playClickSound();
+        }
+      });
 
       // Получить цену товара
       function getPrice(item) {
@@ -505,6 +638,7 @@
         cookies -= price;
         item.lvl += 1;
         item.buy();
+        playBuySound();
         refreshUI();
       }
 
@@ -537,6 +671,7 @@
             const cx = rect.left + rect.width / 2 + (Math.random() - 0.5) * 80;
             const cy = rect.top + (Math.random() - 0.5) * 50;
             if (Math.random() < 0.3) spawnParticle(cx, cy);
+            if (Math.random() < 0.1) playClickSound();
           }
         }, 10);
       }
@@ -552,6 +687,7 @@
         megaActive = true;
         clickBtn.classList.add('mega-active');
         megaStatusEl.textContent = '⚡ МЕГА-АВТОКЛИКЕР АКТИВЕН';
+        playMegaSound();
         startMegaClicker();
       }
 
@@ -577,6 +713,7 @@
       // Клик по печеньке
       clickBtn.addEventListener('click', function(e) {
         cookies += perClick;
+        playClickSound();
         refreshUI();
         const rect = clickBtn.getBoundingClientRect();
         const cx = rect.left + rect.width / 2 + (Math.random() - 0.5) * 60;
@@ -587,6 +724,7 @@
       // Зажатие для мега-кликера (мобильное)
       clickBtn.addEventListener('touchstart', function(e) {
         e.preventDefault();
+        initAudio();
         if (megaActive) {
           touchActive = true;
         }
@@ -603,6 +741,7 @@
 
       // Для ПК тоже оставляем поддержку мыши
       clickBtn.addEventListener('mousedown', function(e) {
+        initAudio();
         if (megaActive) {
           touchActive = true;
           e.preventDefault();
@@ -658,6 +797,7 @@
 
       // Модальное окно настроек
       settingsBtn.addEventListener('click', function() {
+        initAudio();
         settingsModal.classList.add('active');
         passwordInput.value = '';
         errorMsg.textContent = '';
@@ -692,6 +832,10 @@
           confirmBtn.click();
         }
       });
+
+      // Первая инициализация аудио при любом взаимодействии
+      document.addEventListener('touchstart', initAudio, { once: true });
+      document.addEventListener('click', initAudio, { once: true });
 
       // Старт
       drawShop();
